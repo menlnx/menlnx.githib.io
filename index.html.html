@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Executive Dashboard — Medal Box Studios & AMAN KWAH</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            obsidian: {
+              950: '#0a0a0b',
+              900: '#111113',
+              850: '#17171a',
+              800: '#1f1f24',
+              700: '#2d2d35',
+            },
+            stonebrand: {
+              50: '#fafaf9',
+              100: '#f4f4f2',
+              200: '#e7e5e4',
+              300: '#d6d3d1',
+              400: '#a8a29e',
+              500: '#78716c',
+              600: '#57534e',
+              700: '#44403c',
+              800: '#292524',
+              900: '#1c1917',
+            },
+            accent: {
+              gold: '#b48a4e',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              rose: '#e11d48',
+              indigo: '#6366f1',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <!-- PapaParse CDN for CSV Parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Smooth custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(120, 113, 108, 0.3);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(120, 113, 108, 0.5);
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-stonebrand-50 text-stonebrand-900 dark:bg-obsidian-950 dark:text-stonebrand-100 transition-colors duration-200 min-h-screen flex overflow-x-hidden">
+
+  <!-- Mobile Sidebar Overlay -->
+  <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden lg:hidden transition-opacity"></div>
+
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-white dark:bg-obsidian-900 border-r border-stonebrand-200 dark:border-obsidian-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out shrink-0">
+    <!-- Brand Header -->
+    <div class="h-16 px-6 flex items-center justify-between border-b border-stonebrand-200 dark:border-obsidian-800">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-stonebrand-900 dark:bg-stonebrand-100 text-white dark:text-obsidian-950 flex items-center justify-center font-semibold text-sm tracking-tight">
+          MA
+        </div>
+        <div class="leading-tight">
+          <div class="text-sm font-semibold tracking-tight">Executive Suite</div>
+          <div class="text-[11px] text-stonebrand-500 dark:text-stonebrand-400">Dual-Business Ops</div>
+        </div>
+      </div>
+      <button id="closeSidebarBtn" class="lg:hidden p-1.5 rounded-lg hover:bg-stonebrand-100 dark:hover:bg-obsidian-800 text-stonebrand-500">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
+      <div class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-stonebrand-400">Workspace</div>
+      <button data-tab="overview" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors bg-stonebrand-900 text-white dark:bg-stonebrand-100 dark:text-obsidian-950">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        <span>Overview</span>
+      </button>
+      <button data-tab="sales" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-stonebrand-600 dark:text-stonebrand-400 hover:bg-stonebrand-100 dark:hover:bg-obsidian-800">
+        <i data-lucide="trending-up" class="w-4 h-4"></i>
+        <span>Sales & Revenue</span>
+      </button>
+      <button data-tab="expenses" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-stonebrand-600 dark:text-stonebrand-400 hover:bg-stonebrand-100 dark:hover:bg-obsidian-800">
+        <i data-lucide="credit-card" class="w-4 h-4"></i>
+        <span>Expenses</span>
+      </button>
+      <button data-tab="orders" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-stonebrand-600 dark:text-stonebrand-400 hover:bg-stonebrand-100 dark:hover:bg-obsidian-800">
+        <i data-lucide="package-check" class="w-4 h-4"></i>
+        <span>Order Status</span>
+      </button>
+      <button data-tab="inventory" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-stonebrand-600 dark:text-stonebrand-400 hover:bg-stonebrand-100 dark:hover:bg-obsidian-800">
+        <i data-lucide="boxes" class="w-4 h-4"></i>
+        <span>Inventory</span>
+        <span id="lowStockNavBadge" class="ml-auto hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400">0</span>
+      </button>
+
+      <div class="pt-5 px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-stonebrand-400">Data Source</div>
+      <button data-tab="setup" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-stonebrand-600 dark:text-stonebrand-400 hover:bg-stonebrand-100 dark:hover:bg-obsidian-800">
+        <i data-lucide="sheet" class="w-4 h-4"></i>
+        <span>Google Sheet Setup</span>
+      </button>
+    </nav>
+
+    <!-- Data Source Status Footer -->
+    <div class="p-4 border-t border-stonebrand-200 dark:border-obsidian-800">
+      <div class="p-3 rounded-xl bg-stonebrand-100/80 dark:bg-obsidian-850 border border-stonebrand-200/80 dark:border-obsidian-700/60">
+        <div class="flex items-center gap-2 mb-1">
+          <span id="connectionDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="connectionStatusText" class="text-xs font-medium">Demo Data Active</span>
+        </div>
+        <p id="lastSyncedText" class="text-[11px] text-stonebrand-500 dark:text-stonebrand-400 truncate">Not connected to sheet yet</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 h-16 bg-white/80 dark:bg-obsidian-900/80 backdrop-blur-md border-b border-stonebrand-200 dark:border-obsidian-800 px-4 sm:px-6 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="openSidebarBtn" class="lg:hidden p-2 rounded-xl hover:bg-stonebrand-100 dark:hover:bg-obsidian-800 text-stonebrand-600 dark:text-stonebrand-300">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="min-w-0">
+          <h1 id="pageTitle" class="text-base sm:text-lg font-semibold tracking-tight truncate">Overview</h1>
+        </div>
+      </div>
+
+      <!-- Right Controls: Business Filter + Sync + Theme -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Global Business Filter Toggle -->
+        <div class="hidden md:flex items-center p-1 rounded-xl bg-stonebrand-100 dark:bg-obsidian-850 border border-stonebrand-200 dark:border-obsidian-700/60" id="desktopBizFilter">
+          <button data-biz="All" class="biz-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-white dark:bg-obsidian-700 text-stonebrand-900 dark:text-white shadow-sm">
+            All Businesses
+          </button>
+          <button data-biz="Medal Box Studios" class="biz-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-stonebrand-500 dark:text-stonebrand-400 hover:text-stonebrand-900 dark:hover:text-white">
+            Medal Box Studios
+          </button>
+          <button data-biz="AMAN KWAH" class="biz-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-stonebrand-500 dark:text-stonebrand-400 hover:text-stonebrand-900 dark:hover:text-white">
+            AMAN KWAH
+          </button>
+        </div>
+
+        <!-- Mobile Business Filter Select -->
+        <select id="mobileBizFilter" class="md:hidden text-xs font-medium px-2.5 py-2 rounded-xl bg-stonebrand-100 dark:bg-obsidian-850 border border-stonebrand-200 dark:border-obsidian-700 text-stonebrand-800 dark:text-stonebrand-100 focus:outline-none">
+          <option value="All">All Businesses</option>
+          <option value="Medal Box Studios">Medal Box Studios</option>
+          <option value="AMAN KWAH">AMAN KWAH</option>
+        </select>
+
+        <!-- Sync Button -->
+        <button id="syncDataBtn" title="Sync / Refresh Data" class="p-2 rounded-xl border border-stonebrand-200 dark:border-obsidian-700 hover:bg-stonebrand-100 dark:hover:bg-obsidian-800 text-stonebrand-600 dark:text-stonebrand-300 transition-colors flex items-center gap-1.5">
+          <i data-lucide="refresh-cw" id="syncIcon" class="w-4 h-4"></i>
+          <span class="hidden xl:inline text-xs font-medium">Sync</span>
+        </button>
+
+        <!-- Dark/Light Theme Toggle -->
+        <button id="themeToggleBtn" title="Toggle Dark/Light Mode" class="p-2 rounded-xl border border-stonebrand-200 dark:border-obsidian-700 hover:bg-stonebrand-100 dark:hover:bg-obsidian-800 text-stonebrand-600 dark:text-stonebrand-300 transition-colors">
+          <i data-lucide="moon" id="themeIconMoon" class="w-4 h-4"></i>
+          <i data-lucide="sun" id="themeIconSun" class="w-4 h-4 hidden"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-stonebrand-900 dark:bg-stonebrand-100 text-white dark:text-obsidian-950 text-xs font-medium shadow-xl flex items-center gap-2.5 fade-in">
+      <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+      <span id="toastMessage">Message</span>
+    </div>
+
+    <!-- Main Scrollable View Container -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+      <!-- ==================== VIEW: OVERVIEW ==================== -->
+      <section id="view-overview" class="view-section space-y-6 fade-in">
+        <!-- KPI Cards Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+          <!-- Total Revenue -->
+          <div class="p-5 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-medium text-stonebrand-500 dark:text-stonebrand-400 uppercase tracking-wider">Total Revenue</span>
+              <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <i data-lucide="banknote" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="kpiRevenue" class="text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums">₵0.00</div>
+            <div id="kpiRevenueSub" class="mt-2 text-xs text-stonebrand-500 dark:text-stonebrand-400">0 sales entries</div>
+          </div>
+
+          <!-- Total Expenses -->
+          <div class="p-5 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-medium text-stonebrand-500 dark:text-stonebrand-400 uppercase tracking-wider">Total Expenses</span>
+              <div class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                <i data-lucide="receipt" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="kpiExpenses" class="text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums">₵0.00</div>
+            <div id="kpiExpensesSub" class="mt-2 text-xs text-stonebrand-500 dark:text-stonebrand-400">0 expense entries</div>
+          </div>
+
+          <!-- Net Profit & Margin -->
+          <div class="p-5 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-medium text-stonebrand-500 dark:text-stonebrand-400 uppercase tracking-wider">Net Profit</span>
+              <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <i data-lucide="wallet" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="kpiProfit" class="text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums">₵0.00</div>
+            <div class="mt-2 flex items-center gap-2">
+              <span id="kpiMarginBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 tabular-nums">0% margin</span>
+            </div>
+          </div>
+
+          <!-- Active / Pending Orders -->
+          <div class="p-5 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-medium text-stonebrand-500 dark:text-stonebrand-400 uppercase tracking-wider">Active Orders</span>
+              <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="kpiActiveOrders" class="text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums">0</div>
+            <div id="kpiActiveOrdersSub" class="mt-2 text-xs text-stonebrand-500 dark:text-stonebrand-400">Pending or In Progress</div>
+          </div>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Revenue vs Expenses Trend (Line Chart) -->
+          <div class="lg:col-span-2 p-5 sm:p-6 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+              <div>
+                <h2 class="text-sm font-semibold tracking-tight">Revenue vs. Expenses Trend</h2>
+                <p class="text-xs text-stonebrand-500 dark:text-stonebrand-400">Monthly cashflow performance (GHS)</p>
+              </div>
+            </div>
+            <div class="relative h-72 w-full">
+              <canvas id="trendChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Order Status Distribution (Doughnut Chart) -->
+          <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm flex flex-col">
+            <div class="mb-4">
+              <h2 class="text-sm font-semibold tracking-tight">Order Status Distribution</h2>
+              <p class="text-xs text-stonebrand-500 dark:text-stonebrand-400">Breakdown across sales orders</p>
+            </div>
+            <div class="relative h-60 w-full flex-1 flex items-center justify-center">
+              <canvas id="statusChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row 2 + Recent Transactions -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Profit / Revenue Breakdown Bar Chart -->
+          <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm">
+            <div class="mb-4">
+              <h2 id="breakdownTitle" class="text-sm font-semibold tracking-tight">Revenue vs. Expenses by Business</h2>
+              <p id="breakdownSubtitle" class="text-xs text-stonebrand-500 dark:text-stonebrand-400">Comparative performance (GHS)</p>
+            </div>
+            <div class="relative h-64 w-full">
+              <canvas id="breakdownChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Recent Activity Table -->
+          <div class="lg:col-span-2 p-5 sm:p-6 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-sm font-semibold tracking-tight">Recent Transactions</h2>
+                <p class="text-xs text-stonebrand-500 dark:text-stonebrand-400">Latest sales & expense activity</p>
+              </div>
+              <button data-tab-jump="sales" class="text-xs font-medium text-stonebrand-600 dark:text-stonebrand-300 hover:underline">View all →</button>
+            </div>
+            <div class="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-stonebrand-200 dark:border-obsidian-800 text-[11px] font-semibold uppercase tracking-wider text-stonebrand-500 dark:text-stonebrand-400">
+                    <th class="pb-3 pr-4">Date</th>
+                    <th class="pb-3 pr-4">Business</th>
+                    <th class="pb-3 pr-4">Item / Description</th>
+                    <th class="pb-3 pr-4">Type</th>
+                    <th class="pb-3 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="recentTableBody" class="divide-y divide-stonebrand-100 dark:divide-obsidian-800/70 text-xs sm:text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: SALES & REVENUE ==================== -->
+      <section id="view-sales" class="view-section hidden space-y-5 fade-in">
+        <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+            <div>
+              <h2 class="text-base font-semibold tracking-tight">Sales & Revenue Ledger</h2>
+              <p class="text-xs text-stonebrand-500 dark:text-stonebrand-400">All recorded sales entries for selected business view</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stonebrand-400"></i>
+                <input id="salesSearch" type="text" placeholder="Search item or category..." class="w-full sm:w-56 pl-9 pr-3 py-2 text-xs rounded-xl bg-stonebrand-50 dark:bg-obsidian-850 border border-stonebrand-200 dark:border-obsidian-700 focus:outline-none focus:ring-2 focus:ring-stonebrand-400/40" />
+              </div>
+              <select id="salesCategoryFilter" class="px-3 py-2 text-xs rounded-xl bg-stonebrand-50 dark:bg-obsidian-850 border border-stonebrand-200 dark:border-obsidian-700 focus:outline-none">
+                <option value="All">All Categories</option>
+              </select>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-stonebrand-200 dark:border-obsidian-800 text-[11px] font-semibold uppercase tracking-wider text-stonebrand-500 dark:text-stonebrand-400">
+                  <th class="pb-3 pr-4">Date</th>
+                  <th class="pb-3 pr-4">Business</th>
+                  <th class="pb-3 pr-4">Category</th>
+                  <th class="pb-3 pr-4">Item / Description</th>
+                  <th class="pb-3 pr-4 text-center">Qty</th>
+                  <th class="pb-3 pr-4">Status</th>
+                  <th class="pb-3 text-right">Amount (GHS)</th>
+                </tr>
+              </thead>
+              <tbody id="salesTableBody" class="divide-y divide-stonebrand-100 dark:divide-obsidian-800/70 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: EXPENSES ==================== -->
+      <section id="view-expenses" class="view-section hidden space-y-5 fade-in">
+        <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+            <div>
+              <h2 class="text-base font-semibold tracking-tight">Expenses Ledger</h2>
+              <p class="text-xs text-stonebrand-500 dark:text-stonebrand-400">Materials, sourcing, production & operating costs</p>
+            </div>
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stonebrand-400"></i>
+              <input id="expensesSearch" type="text" placeholder="Search expenses..." class="w-full sm:w-56 pl-9 pr-3 py-2 text-xs rounded-xl bg-stonebrand-50 dark:bg-obsidian-850 border border-stonebrand-200 dark:border-obsidian-700 focus:outline-none focus:ring-2 focus:ring-stonebrand-400/40" />
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-stonebrand-200 dark:border-obsidian-800 text-[11px] font-semibold uppercase tracking-wider text-stonebrand-500 dark:text-stonebrand-400">
+                  <th class="pb-3 pr-4">Date</th>
+                  <th class="pb-3 pr-4">Business</th>
+                  <th class="pb-3 pr-4">Category</th>
+                  <th class="pb-3 pr-4">Item / Description</th>
+                  <th class="pb-3 pr-4 text-center">Qty</th>
+                  <th class="pb-3 text-right">Amount (GHS)</th>
+                </tr>
+              </thead>
+              <tbody id="expensesTableBody" class="divide-y divide-stonebrand-100 dark:divide-obsidian-800/70 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: ORDER STATUS ==================== -->
+      <section id="view-orders" class="view-section hidden space-y-5 fade-in">
+        <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+            <div>
+              <h2 class="text-base font-semibold tracking-tight">Order Status Tracker</h2>
+              <p class="text-xs text-stonebrand-500 dark:text-stonebrand-400">Track fulfillment across Medal Box Studios & AMAN KWAH</p>
+            </div>
+            <select id="ordersStatusFilter" class="px-3 py-2 text-xs rounded-xl bg-stonebrand-50 dark:bg-obsidian-850 border border-stonebrand-200 dark:border-obsidian-700 focus:outline-none">
+              <option value="All">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-stonebrand-200 dark:border-obsidian-800 text-[11px] font-semibold uppercase tracking-wider text-stonebrand-500 dark:text-stonebrand-400">
+                  <th class="pb-3 pr-4">Order ID</th>
+                  <th class="pb-3 pr-4">Date</th>
+                  <th class="pb-3 pr-4">Business</th>
+                  <th class="pb-3 pr-4">Item / Description</th>
+                  <th class="pb-3 pr-4 text-right">Amount (GHS)</th>
+                  <th class="pb-3 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody" class="divide-y divide-stonebrand-100 dark:divide-obsidian-800/70 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: INVENTORY ==================== -->
+      <section id="view-inventory" class="view-section hidden space-y-5 fade-in">
+        <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+            <div>
+              <h2 class="text-base font-semibold tracking-tight">Inventory Tracker</h2>
+              <p class="text-xs text-stonebrand-500 dark:text-stonebrand-400">Stock levels and low-stock alerts (threshold: &lt; 10 units)</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-stonebrand-200 dark:border-obsidian-800 text-[11px] font-semibold uppercase tracking-wider text-stonebrand-500 dark:text-stonebrand-400">
+                  <th class="pb-3 pr-4">Item Name</th>
+                  <th class="pb-3 pr-4">Business</th>
+                  <th class="pb-3 pr-4">Category</th>
+                  <th class="pb-3 pr-4 text-center">Stock Qty</th>
+                  <th class="pb-3 pr-4 text-right">Unit Value (GHS)</th>
+                  <th class="pb-3 text-right">Stock Status</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryTableBody" class="divide-y divide-stonebrand-100 dark:divide-obsidian-800/70 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: GOOGLE SHEET SETUP ==================== -->
+      <section id="view-setup" class="view-section hidden space-y-5 fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Connection Form -->
+          <div class="lg:col-span-2 p-5 sm:p-6 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm space-y-5">
+            <div>
+              <h2 class="text-base font-semibold tracking-tight">Connect Google Form → Google Sheet</h2>
+              <p class="text-xs text-stonebrand-500 dark:text-stonebrand-400 mt-1">
+                Paste your published Google Sheet CSV URL below. It is saved locally in your browser so your dashboard auto-syncs every time you open it.
+              </p>
+            </div>
+
+            <div class="space-y-3">
+              <label for="csvUrlInput" class="block text-xs font-medium text-stonebrand-700 dark:text-stonebrand-300">Published Google Sheet CSV URL</label>
+              <input id="csvUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-stonebrand-50 dark:bg-obsidian-850 border border-stonebrand-200 dark:border-obsidian-700 focus:outline-none focus:ring-2 focus:ring-stonebrand-500/30" />
+              <div class="flex flex-wrap gap-2.5 pt-1">
+                <button id="saveAndSyncBtn" class="px-4 py-2.5 rounded-xl bg-stonebrand-900 dark:bg-stonebrand-100 text-white dark:text-obsidian-950 text-xs font-semibold hover:opacity-90 transition-opacity flex items-center gap-2">
+                  <i data-lucide="plug-zap" class="w-4 h-4"></i>
+                  Save & Sync Live Data
+                </button>
+                <button id="downloadTemplateBtn" class="px-4 py-2.5 rounded-xl border border-stonebrand-300 dark:border-obsidian-700 text-stonebrand-700 dark:text-stonebrand-200 text-xs font-medium hover:bg-stonebrand-100 dark:hover:bg-obsidian-800 transition-colors flex items-center gap-2">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  Download Sample CSV Template
+                </button>
+                <button id="resetDemoBtn" class="px-4 py-2.5 rounded-xl text-rose-600 dark:text-rose-400 text-xs font-medium hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+                  Reset to Demo Data
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-stonebrand-200 dark:border-obsidian-800">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-stonebrand-500 dark:text-stonebrand-400 mb-3">Expected CSV Columns (Exact Order / Names)</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div class="p-2.5 rounded-lg bg-stonebrand-50 dark:bg-obsidian-850 border border-stonebrand-200/70 dark:border-obsidian-700/60"><span class="font-semibold">Date</span> — e.g. 2026-12-20 (or Timestamp)</div>
+                <div class="p-2.5 rounded-lg bg-stonebrand-50 dark:bg-obsidian-850 border border-stonebrand-200/70 dark:border-obsidian-700/60"><span class="font-semibold">Business</span> — Medal Box Studios | AMAN KWAH</div>
+                <div class="p-2.5 rounded-lg bg-stonebrand-50 dark:bg-obsidian-850 border border-stonebrand-200/70 dark:border-obsidian-700/60"><span class="font-semibold">Entry Type</span> — Sale | Expense | Inventory</div>
+                <div class="p-2.5 rounded-lg bg-stonebrand-50 dark:bg-obsidian-850 border border-stonebrand-200/70 dark:border-obsidian-700/60"><span class="font-semibold">Category</span> — e.g. Apparel, Framing, Supplies</div>
+                <div class="p-2.5 rounded-lg bg-stonebrand-50 dark:bg-obsidian-850 border border-stonebrand-200/70 dark:border-obsidian-700/60"><span class="font-semibold">Item / Description</span> — Product or expense name</div>
+                <div class="p-2.5 rounded-lg bg-stonebrand-50 dark:bg-obsidian-850 border border-stonebrand-200/70 dark:border-obsidian-700/60"><span class="font-semibold">Amount (GHS)</span> — Total amount (or unit value)</div>
+                <div class="p-2.5 rounded-lg bg-stonebrand-50 dark:bg-obsidian-850 border border-stonebrand-200/70 dark:border-obsidian-700/60"><span class="font-semibold">Quantity</span> — Units sold, bought, or in stock</div>
+                <div class="p-2.5 rounded-lg bg-stonebrand-50 dark:bg-obsidian-850 border border-stonebrand-200/70 dark:border-obsidian-700/60"><span class="font-semibold">Order Status</span> — Completed | In Progress | Pending | Cancelled | N/A</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Setup Steps -->
+          <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-obsidian-900 border border-stonebrand-200 dark:border-obsidian-800 shadow-sm space-y-4">
+            <h3 class="text-sm font-semibold tracking-tight">3-Step Setup Guide</h3>
+            <ol class="space-y-3 text-xs text-stonebrand-600 dark:text-stonebrand-400 leading-relaxed list-decimal list-inside">
+              <li><strong class="text-stonebrand-900 dark:text-stonebrand-100">Create a Google Form</strong> with the 7 fields listed (Timestamp is added automatically by Google Forms).</li>
+              <li><strong class="text-stonebrand-900 dark:text-stonebrand-100">Link to Google Sheets</strong> via the <em>Responses → Link to Sheets</em> button in Google Forms.</li>
+              <li><strong class="text-stonebrand-900 dark:text-stonebrand-100">Publish as CSV:</strong> In Google Sheets, click <em>File → Share → Publish to web</em>, select your responses tab, choose <strong>Comma-separated values (.csv)</strong>, copy the link, and paste it here.</li>
+            </ol>
+            <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
+              <strong>Tip:</strong> Any time you submit a new entry from your phone using the Google Form, just click the <strong>Sync</strong> icon in the top-right header to pull the latest numbers.
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    // Pre-loaded realistic demo data for both businesses
+    const DEMO_DATA = [
+      // Medal Box Studios - Sales
+      { date: '2026-08-12', business: 'Medal Box Studios', type: 'Sale', category: 'Graduation Frames', item: 'UCC Graduation Medal Frame', amount: 1450, qty: 2, status: 'Completed' },
+      { date: '2026-09-05', business: 'Medal Box Studios', type: 'Sale', category: 'Award Boxes', item: 'Custom Sports Award Box (Velvet)', amount: 2200, qty: 4, status: 'Completed' },
+      { date: '2026-09-22', business: 'Medal Box Studios', type: 'Sale', category: 'Display Cases', item: 'Acrylic Display Case (Large)', amount: 1850, qty: 2, status: 'Completed' },
+      { date: '2026-10-14', business: 'Medal Box Studios', type: 'Sale', category: 'Graduation Frames', item: 'KNUST Honours Double Frame', amount: 2600, qty: 3, status: 'Completed' },
+      { date: '2026-11-08', business: 'Medal Box Studios', type: 'Sale', category: 'Award Boxes', item: 'Corporate Plaque & Box Set', amount: 3400, qty: 5, status: 'Completed' },
+      { date: '2026-12-03', business: 'Medal Box Studios', type: 'Sale', category: 'Display Cases', item: 'Acrylic Display Case (Jersey)', amount: 1650, qty: 1, status: 'In Progress' },
+      { date: '2026-12-19', business: 'Medal Box Studios', type: 'Sale', category: 'Graduation Frames', item: 'Custom Marathon Medal Frame', amount: 980, qty: 1, status: 'Pending' },
+      { date: '2026-12-22', business: 'Medal Box Studios', type: 'Sale', category: 'Award Boxes', item: 'Anniversary Keepsake Box', amount: 750, qty: 1, status: 'Cancelled' },
+
+      // Medal Box Studios - Expenses
+      { date: '2026-08-03', business: 'Medal Box Studios', type: 'Expense', category: 'Framing Supplies', item: 'Matte Black Wood Moulding Bundle', amount: 680, qty: 12, status: 'N/A' },
+      { date: '2026-09-10', business: 'Medal Box Studios', type: 'Expense', category: 'Acrylic & Glass', item: 'Cast Acrylic Sheets (3mm)', amount: 920, qty: 6, status: 'N/A' },
+      { date: '2026-10-04', business: 'Medal Box Studios', type: 'Expense', category: 'Packaging', item: 'Rigid Gift Boxes & Foam Inserts', amount: 540, qty: 20, status: 'N/A' },
+      { date: '2026-11-15', business: 'Medal Box Studios', type: 'Expense', category: 'Framing Supplies', item: 'Velvet Backing & Brass Hinges', amount: 460, qty: 15, status: 'N/A' },
+      { date: '2026-12-02', business: 'Medal Box Studios', type: 'Expense', category: 'Logistics', item: 'Courier Delivery (Accra/Kumasi)', amount: 310, qty: 1, status: 'N/A' },
+
+      // Medal Box Studios - Inventory
+      { date: '2026-12-01', business: 'Medal Box Studios', type: 'Inventory', category: 'Display Cases', item: 'Acrylic Display Case (Standard)', amount: 420, qty: 7, status: 'N/A' },
+      { date: '2026-12-01', business: 'Medal Box Studios', type: 'Inventory', category: 'Graduation Frames', item: 'Walnut Frame Profile (16x20)', amount: 280, qty: 18, status: 'N/A' },
+      { date: '2026-12-01', business: 'Medal Box Studios', type: 'Inventory', category: 'Award Boxes', item: 'Velvet Award Box Shells', amount: 150, qty: 5, status: 'N/A' },
+
+      // AMAN KWAH - Sales
+      { date: '2026-08-18', business: 'AMAN KWAH', type: 'Sale', category: 'Shirts', item: 'Sankofa Panel Shirt', amount: 1900, qty: 4, status: 'Completed' },
+      { date: '2026-09-12', business: 'AMAN KWAH', type: 'Sale', category: 'Outerwear', item: 'Nkabom Puffer Vest', amount: 2850, qty: 3, status: 'Completed' },
+      { date: '2026-10-09', business: 'AMAN KWAH', type: 'Sale', category: 'Heritage', item: 'Upcycled Denim Fugu', amount: 3200, qty: 4, status: 'Completed' },
+      { date: '2026-11-11', business: 'AMAN KWAH', type: 'Sale', category: 'Shirts', item: 'Sankofa Panel Shirt (Indigo)', amount: 2450, qty: 5, status: 'Completed' },
+      { date: '2026-11-28', business: 'AMAN KWAH', type: 'Sale', category: 'Outerwear', item: 'Nkabom Puffer Vest (Limited)', amount: 1950, qty: 2, status: 'In Progress' },
+      { date: '2026-12-10', business: 'AMAN KWAH', type: 'Sale', category: 'Heritage', item: 'Upcycled Denim Fugu (Custom)', amount: 1700, qty: 2, status: 'Pending' },
+      { date: '2026-12-21', business: 'AMAN KWAH', type: 'Sale', category: 'Accessories', item: 'Patchwork Denim Tote', amount: 480, qty: 3, status: 'Completed' },
+
+      // AMAN KWAH - Expenses
+      { date: '2026-08-08', business: 'AMAN KWAH', type: 'Expense', category: 'Fabric Sourcing', item: 'Kantamanto Denim Batch #14', amount: 850, qty: 1, status: 'N/A' },
+      { date: '2026-09-02', business: 'AMAN KWAH', type: 'Expense', category: 'Haberdashery', item: 'Interfacing & Heavyweight Threads', amount: 420, qty: 10, status: 'N/A' },
+      { date: '2026-10-01', business: 'AMAN KWAH', type: 'Expense', category: 'Production', item: 'Tailoring & Pattern Finishing', amount: 1100, qty: 1, status: 'N/A' },
+      { date: '2026-11-05', business: 'AMAN KWAH', type: 'Expense', category: 'Fabric Sourcing', item: 'Kantamanto Denim Batch #19', amount: 940, qty: 1, status: 'N/A' },
+      { date: '2026-12-06', business: 'AMAN KWAH', type: 'Expense', category: 'Marketing', item: 'Lookbook Studio Photography', amount: 650, qty: 1, status: 'N/A' },
+
+      // AMAN KWAH - Inventory
+      { date: '2026-12-01', business: 'AMAN KWAH', type: 'Inventory', category: 'Shirts', item: 'Sankofa Panel Shirt (Ready)', amount: 480, qty: 14, status: 'N/A' },
+      { date: '2026-12-01', business: 'AMAN KWAH', type: 'Inventory', category: 'Outerwear', item: 'Nkabom Puffer Vest (Ready)', amount: 950, qty: 4, status: 'N/A' },
+      { date: '2026-12-01', business: 'AMAN KWAH', type: 'Inventory', category: 'Heritage', item: 'Upcycled Denim Fugu (Ready)', amount: 800, qty: 9, status: 'N/A' },
+    ];
+
+    // Global State
+    const state = {
+      data: [],
+      selectedBusiness: 'All',
+      activeTab: 'overview',
+      csvUrl: localStorage.getItem('exec_dashboard_csv_url') || '',
+      charts: {
+        trend: null,
+        status: null,
+        breakdown: null,
+      }
+    };
+
+    // Currency Formatter (GHS)
+    const fmtGHS = (num) => {
+      const val = Number(num) || 0;
+      return '₵' + val.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+
+    // Toast Helper
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    // Theme Management
+    function initTheme() {
+      const saved = localStorage.getItem('exec_dashboard_theme');
+      const isDark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.classList.toggle('dark', isDark);
+      updateThemeIcons(isDark);
+    }
+
+    function updateThemeIcons(isDark) {
+      document.getElementById('themeIconMoon').classList.toggle('hidden', isDark);
+      document.getElementById('themeIconSun').classList.toggle('hidden', !isDark);
+    }
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('exec_dashboard_theme', isDark ? 'dark' : 'light');
+      updateThemeIcons(isDark);
+      renderCharts();
+    });
+
+    // Sidebar Mobile Drawer
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const toggleSidebar = (open) => {
+      sidebar.classList.toggle('-translate-x-full', !open);
+      overlay.classList.toggle('hidden', !open);
+    };
+    document.getElementById('openSidebarBtn').addEventListener('click', () => toggleSidebar(true));
+    document.getElementById('closeSidebarBtn').addEventListener('click', () => toggleSidebar(false));
+    overlay.addEventListener('click', () => toggleSidebar(false));
+
+    // Tab Navigation
+    const TAB_TITLES = {
+      overview: 'Overview',
+      sales: 'Sales & Revenue',
+      expenses: 'Expenses',
+      orders: 'Order Status',
+      inventory: 'Inventory',
+      setup: 'Google Sheet Setup'
+    };
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.getElementById('pageTitle').textContent = TAB_TITLES[tabId] || 'Dashboard';
+
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      const activeSection = document.getElementById(`view-${tabId}`);
+      if (activeSection) activeSection.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.className = isActive
+          ? 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors bg-stonebrand-900 text-white dark:bg-stonebrand-100 dark:text-obsidian-950'
+          : 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-stonebrand-600 dark:text-stonebrand-400 hover:bg-stonebrand-100 dark:hover:bg-obsidian-800';
+      });
+
+      toggleSidebar(false);
+      if (tabId === 'overview') renderCharts();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('[data-tab-jump]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tabJump));
+    });
+
+    // Global Business Filter
+    function setBusinessFilter(biz) {
+      state.selectedBusiness = biz;
+      document.getElementById('mobileBizFilter').value = biz;
+      document.querySelectorAll('.biz-btn').forEach(btn => {
+        const active = btn.dataset.biz === biz;
+        btn.className = active
+          ? 'biz-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-white dark:bg-obsidian-700 text-stonebrand-900 dark:text-white shadow-sm'
+          : 'biz-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-stonebrand-500 dark:text-stonebrand-400 hover:text-stonebrand-900 dark:hover:text-white';
+      });
+      renderAll();
+    }
+
+    document.querySelectorAll('.biz-btn').forEach(btn => {
+      btn.addEventListener('click', () => setBusinessFilter(btn.dataset.biz));
+    });
+    document.getElementById('mobileBizFilter').addEventListener('change', (e) => {
+      setBusinessFilter(e.target.value);
+    });
+
+    // Filter Data Helper
+    function getFilteredData() {
+      if (state.selectedBusiness === 'All') return state.data;
+      return state.data.filter(r => r.business.toLowerCase() === state.selectedBusiness.toLowerCase());
+    }
+
+    // Status Badge HTML
+    function statusBadge(status) {
+      const s = (status || 'N/A').trim();
+      const map = {
+        'Completed': 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400',
+        'In Progress': 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400',
+        'Pending': 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400',
+        'Cancelled': 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400',
+      };
+      const cls = map[s] || 'bg-stonebrand-100 text-stonebrand-600 dark:bg-obsidian-800 dark:text-stonebrand-400';
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium ${cls}">${s}</span>`;
+    }
+
+    // Render KPIs
+    function renderKPIs(rows) {
+      const sales = rows.filter(r => r.type === 'Sale');
+      const expenses = rows.filter(r => r.type === 'Expense');
+      const totalRev = sales.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+      const totalExp = expenses.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+      const profit = totalRev - totalExp;
+      const margin = totalRev > 0 ? (profit / totalRev) * 100 : 0;
+      const activeOrders = sales.filter(r => r.status === 'Pending' || r.status === 'In Progress').length;
+
+      document.getElementById('kpiRevenue').textContent = fmtGHS(totalRev);
+      document.getElementById('kpiRevenueSub').textContent = `${sales.length} sales entries`;
+      document.getElementById('kpiExpenses').textContent = fmtGHS(totalExp);
+      document.getElementById('kpiExpensesSub').textContent = `${expenses.length} expense entries`;
+      document.getElementById('kpiProfit').textContent = fmtGHS(profit);
+
+      const marginBadge = document.getElementById('kpiMarginBadge');
+      marginBadge.textContent = `${margin.toFixed(1)}% margin`;
+      marginBadge.className = profit >= 0
+        ? 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 tabular-nums'
+        : 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 tabular-nums';
+
+      document.getElementById('kpiActiveOrders').textContent = activeOrders;
+      document.getElementById('kpiActiveOrdersSub').textContent = `${sales.filter(r => r.status === 'Pending').length} Pending · ${sales.filter(r => r.status === 'In Progress').length} In Progress`;
+
+      // Low stock nav badge
+      const inv = rows.filter(r => r.type === 'Inventory');
+      const lowCount = inv.filter(r => Number(r.qty) < 10).length;
+      const navBadge = document.getElementById('lowStockNavBadge');
+      navBadge.textContent = lowCount;
+      navBadge.classList.toggle('hidden', lowCount === 0);
+    }
+
+    // Render Charts
+    function renderCharts() {
+      const rows = getFilteredData();
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#a8a29e' : '#57534e';
+      const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+
+      Chart.defaults.font.family = "'Inter', sans-serif";
+      Chart.defaults.color = textColor;
+
+      // 1. Trend Line Chart (Revenue vs Expenses by Month)
+      const monthMap = {};
+      rows.forEach(r => {
+        if (r.type !== 'Sale' && r.type !== 'Expense') return;
+        const m = (r.date || '').slice(0, 7); // YYYY-MM
+        if (!m) return;
+        if (!monthMap[m]) monthMap[m] = { rev: 0, exp: 0 };
+        if (r.type === 'Sale') monthMap[m].rev += Number(r.amount) || 0;
+        if (r.type === 'Expense') monthMap[m].exp += Number(r.amount) || 0;
+      });
+      const sortedMonths = Object.keys(monthMap).sort();
+      const labels = sortedMonths.map(m => {
+        const [y, mo] = m.split('-');
+        return new Date(y, mo - 1).toLocaleString('en-US', { month: 'short', year: '2-digit' });
+      });
+
+      if (state.charts.trend) state.charts.trend.destroy();
+      state.charts.trend = new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Revenue (GHS)',
+              data: sortedMonths.map(m => monthMap[m].rev),
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.12)',
+              borderWidth: 2.5,
+              tension: 0.35,
+              fill: true,
+              pointRadius: 3.5,
+              pointBackgroundColor: '#10b981',
+            },
+            {
+              label: 'Expenses (GHS)',
+              data: sortedMonths.map(m => monthMap[m].exp),
+              borderColor: '#e11d48',
+              backgroundColor: 'rgba(225, 29, 72, 0.08)',
+              borderWidth: 2,
+              borderDash: [4, 4],
+              tension: 0.35,
+              fill: true,
+              pointRadius: 3,
+              pointBackgroundColor: '#e11d48',
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', align: 'end', labels: { boxWidth: 10, usePointStyle: true } },
+            tooltip: {
+              callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmtGHS(ctx.parsed.y)}` }
+            }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: {
+              grid: { color: gridColor },
+              ticks: { callback: (v) => '₵' + v.toLocaleString() }
+            }
+          }
+        }
+      });
+
+      // 2. Order Status Doughnut Chart
+      const sales = rows.filter(r => r.type === 'Sale');
+      const statusCounts = { Completed: 0, 'In Progress': 0, Pending: 0, Cancelled: 0 };
+      sales.forEach(r => {
+        if (statusCounts[r.status] !== undefined) statusCounts[r.status]++;
+      });
+
+      if (state.charts.status) state.charts.status.destroy();
+      state.charts.status = new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(statusCounts),
+          datasets: [{
+            data: Object.values(statusCounts),
+            backgroundColor: ['#10b981', '#6366f1', '#f59e0b', '#e11d48'],
+            borderWidth: 0,
+            hoverOffset: 6,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true, padding: 14 } }
+          }
+        }
+      });
+
+      // 3. Breakdown Bar Chart (By Business if All, else By Category)
+      const isAll = state.selectedBusiness === 'All';
+      document.getElementById('breakdownTitle').textContent = isAll ? 'Revenue vs. Expenses by Business' : `Revenue by Category (${state.selectedBusiness})`;
+      document.getElementById('breakdownSubtitle').textContent = isAll ? 'Comparative performance (GHS)' : 'Top revenue categories (GHS)';
+
+      let barLabels = [];
+      let barDatasets = [];
+
+      if (isAll) {
+        const bizList = ['Medal Box Studios', 'AMAN KWAH'];
+        barLabels = bizList;
+        barDatasets = [
+          {
+            label: 'Revenue',
+            data: bizList.map(b => state.data.filter(r => r.business === b && r.type === 'Sale').reduce((s, r) => s + Number(r.amount), 0)),
+            backgroundColor: isDark ? '#f4f4f2' : '#1c1917',
+            borderRadius: 6,
+          },
+          {
+            label: 'Expenses',
+            data: bizList.map(b => state.data.filter(r => r.business === b && r.type === 'Expense').reduce((s, r) => s + Number(r.amount), 0)),
+            backgroundColor: '#b48a4e',
+            borderRadius: 6,
+          }
+        ];
+      } else {
+        const catMap = {};
+        sales.forEach(r => {
+          const c = r.category || 'Uncategorized';
+          catMap[c] = (catMap[c] || 0) + (Number(r.amount) || 0);
+        });
+        barLabels = Object.keys(catMap);
+        barDatasets = [{
+          label: 'Revenue (GHS)',
+          data: Object.values(catMap),
+          backgroundColor: '#10b981',
+          borderRadius: 6,
+        }];
+      }
+
+      if (state.charts.breakdown) state.charts.breakdown.destroy();
+      state.charts.breakdown = new Chart(document.getElementById('breakdownChart'), {
+        type: 'bar',
+        data: { labels: barLabels, datasets: barDatasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: isAll, position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } },
+            tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmtGHS(ctx.parsed.y)}` } }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: {
+              grid: { color: gridColor },
+              ticks: { callback: (v) => '₵' + v.toLocaleString() }
+            }
+          }
+        }
+      });
+    }
+
+    // Render Tables
+    function renderTables(rows) {
+      // Recent Transactions (Overview)
+      const tx = rows.filter(r => r.type === 'Sale' || r.type === 'Expense')
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+        .slice(0, 6);
+      document.getElementById('recentTableBody').innerHTML = tx.length ? tx.map(r => `
+        <tr class="hover:bg-stonebrand-50 dark:hover:bg-obsidian-850/60 transition-colors">
+          <td class="py-3 pr-4 text-stonebrand-500 dark:text-stonebrand-400 whitespace-nowrap tabular-nums">${r.date}</td>
+          <td class="py-3 pr-4 font-medium whitespace-nowrap">${r.business}</td>
+          <td class="py-3 pr-4 text-stonebrand-700 dark:text-stonebrand-300">${r.item}</td>
+          <td class="py-3 pr-4">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-medium ${r.type === 'Sale' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'}">${r.type}</span>
+          </td>
+          <td class="py-3 text-right font-semibold tabular-nums whitespace-nowrap ${r.type === 'Sale' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${r.type === 'Sale' ? '+' : '-'}${fmtGHS(r.amount)}</td>
+        </tr>
+      `).join('') : `<tr><td colspan="5" class="py-6 text-center text-stonebrand-400 text-xs">No transactions found.</td></tr>`;
+
+      // Populate Sales Category Dropdown
+      const salesAll = rows.filter(r => r.type === 'Sale');
+      const catSelect = document.getElementById('salesCategoryFilter');
+      const currentCat = catSelect.value;
+      const cats = [...new Set(salesAll.map(r => r.category).filter(Boolean))];
+      catSelect.innerHTML = `<option value="All">All Categories</option>` + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (cats.includes(currentCat)) catSelect.value = currentCat;
+
+      // Sales Table
+      const salesQuery = document.getElementById('salesSearch').value.toLowerCase();
+      const salesFiltered = salesAll.filter(r => {
+        const matchQ = r.item.toLowerCase().includes(salesQuery) || (r.category || '').toLowerCase().includes(salesQuery);
+        const matchC = catSelect.value === 'All' || r.category === catSelect.value;
+        return matchQ && matchC;
+      }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      document.getElementById('salesTableBody').innerHTML = salesFiltered.length ? salesFiltered.map(r => `
+        <tr class="hover:bg-stonebrand-50 dark:hover:bg-obsidian-850/60">
+          <td class="py-3 pr-4 text-stonebrand-500 whitespace-nowrap tabular-nums">${r.date}</td>
+          <td class="py-3 pr-4 font-medium whitespace-nowrap">${r.business}</td>
+          <td class="py-3 pr-4 text-stonebrand-500 dark:text-stonebrand-400">${r.category}</td>
+          <td class="py-3 pr-4">${r.item}</td>
+          <td class="py-3 pr-4 text-center tabular-nums">${r.qty}</td>
+          <td class="py-3 pr-4">${statusBadge(r.status)}</td>
+          <td class="py-3 text-right font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${fmtGHS(r.amount)}</td>
+        </tr>
+      `).join('') : `<tr><td colspan="7" class="py-6 text-center text-stonebrand-400 text-xs">No matching sales records.</td></tr>`;
+
+      // Expenses Table
+      const expQuery = document.getElementById('expensesSearch').value.toLowerCase();
+      const expFiltered = rows.filter(r => r.type === 'Expense')
+        .filter(r => r.item.toLowerCase().includes(expQuery) || (r.category || '').toLowerCase().includes(expQuery))
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      document.getElementById('expensesTableBody').innerHTML = expFiltered.length ? expFiltered.map(r => `
+        <tr class="hover:bg-stonebrand-50 dark:hover:bg-obsidian-850/60">
+          <td class="py-3 pr-4 text-stonebrand-500 whitespace-nowrap tabular-nums">${r.date}</td>
+          <td class="py-3 pr-4 font-medium whitespace-nowrap">${r.business}</td>
+          <td class="py-3 pr-4 text-stonebrand-500 dark:text-stonebrand-400">${r.category}</td>
+          <td class="py-3 pr-4">${r.item}</td>
+          <td class="py-3 pr-4 text-center tabular-nums">${r.qty}</td>
+          <td class="py-3 text-right font-semibold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap">${fmtGHS(r.amount)}</td>
+        </tr>
+      `).join('') : `<tr><td colspan="6" class="py-6 text-center text-stonebrand-400 text-xs">No matching expense records.</td></tr>`;
+
+      // Order Status Table
+      const orderFilter = document.getElementById('ordersStatusFilter').value;
+      const ordersFiltered = salesAll.filter(r => orderFilter === 'All' || r.status === orderFilter)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      document.getElementById('ordersTableBody').innerHTML = ordersFiltered.length ? ordersFiltered.map((r, i) => {
+        const prefix = r.business === 'Medal Box Studios' ? 'MBS' : 'AMK';
+        const orderId = `${prefix}-${String(101 + i).padStart(3, '0')}`;
+        return `
+        <tr class="hover:bg-stonebrand-50 dark:hover:bg-obsidian-850/60">
+          <td class="py-3 pr-4 font-mono text-xs text-stonebrand-500">${orderId}</td>
+          <td class="py-3 pr-4 text-stonebrand-500 whitespace-nowrap tabular-nums">${r.date}</td>
+          <td class="py-3 pr-4 font-medium whitespace-nowrap">${r.business}</td>
+          <td class="py-3 pr-4">${r.item}</td>
+          <td class="py-3 pr-4 text-right font-semibold tabular-nums whitespace-nowrap">${fmtGHS(r.amount)}</td>
+          <td class="py-3 text-right">${statusBadge(r.status)}</td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="6" class="py-6 text-center text-stonebrand-400 text-xs">No orders match this status.</td></tr>`;
+
+      // Inventory Table
+      const invRows = rows.filter(r => r.type === 'Inventory');
+      document.getElementById('inventoryTableBody').innerHTML = invRows.length ? invRows.map(r => {
+        const isLow = Number(r.qty) < 10;
+        return `
+        <tr class="hover:bg-stonebrand-50 dark:hover:bg-obsidian-850/60">
+          <td class="py-3 pr-4 font-medium">${r.item}</td>
+          <td class="py-3 pr-4 whitespace-nowrap text-stonebrand-600 dark:text-stonebrand-300">${r.business}</td>
+          <td class="py-3 pr-4 text-stonebrand-500 dark:text-stonebrand-400">${r.category}</td>
+          <td class="py-3 pr-4 text-center font-semibold tabular-nums">${r.qty}</td>
+          <td class="py-3 pr-4 text-right tabular-nums whitespace-nowrap">${fmtGHS(r.amount)}</td>
+          <td class="py-3 text-right">
+            ${isLow
+              ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400">Low Stock</span>'
+              : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">Healthy</span>'
+            }
+          </td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="6" class="py-6 text-center text-stonebrand-400 text-xs">No inventory items recorded.</td></tr>`;
+    }
+
+    // Master Render
+    function renderAll() {
+      const rows = getFilteredData();
+      renderKPIs(rows);
+      renderCharts();
+      renderTables(rows);
+      lucide.createIcons();
+    }
+
+    // Live Google Sheet CSV Fetching via PapaParse
+    function parseDateToISO(str) {
+      if (!str) return '';
+      const d = new Date(str);
+      if (isNaN(d.getTime())) return str.slice(0, 10);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function normalizeRow(raw) {
+      const getVal = (keys) => {
+        for (const k of keys) {
+          const found = Object.keys(raw).find(rk => rk.trim().toLowerCase().includes(k));
+          if (found && raw[found] !== undefined && raw[found] !== '') return String(raw[found]).trim();
+        }
+        return '';
+      };
+      const rawAmount = getVal(['amount', 'price', 'cost', 'ghs']).replace(/[^0-9.-]/g, '');
+      const rawQty = getVal(['quantity', 'qty', 'stock']).replace(/[^0-9.-]/g, '');
+      return {
+        date: parseDateToISO(getVal(['date', 'timestamp'])),
+        business: getVal(['business']) || 'Medal Box Studios',
+        type: getVal(['entry type', 'type']) || 'Sale',
+        category: getVal(['category']) || 'General',
+        item: getVal(['item', 'description', 'product']) || 'Untitled Item',
+        amount: parseFloat(rawAmount) || 0,
+        qty: parseInt(rawQty, 10) || 1,
+        status: getVal(['order status', 'status']) || 'N/A',
+      };
+    }
+
+async function fetchSheetData(url) {
+  if (!url) {
+    showToast('Please paste your Google Apps Script Web App URL first.');
+    return;
+  }
+  const syncIcon = document.getElementById('syncIcon');
+  syncIcon.classList.add('animate-spin');
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Network response was not ok');
+    const rawData = await response.json();
+
+    syncIcon.classList.remove('animate-spin');
+    const parsed = (Array.isArray(rawData) ? rawData : []).map(normalizeRow).filter(r => r.item && (r.amount > 0 || r.qty > 0));
+    if (parsed.length === 0) {
+      showToast('Connected, but no valid rows found. Check column headers.');
+      return;
+    }
+
+    state.data = parsed;
+    localStorage.setItem('dashboardCachedData', JSON.stringify(parsed));
+    document.getElementById('connectionDot').className = 'w-2 h-2 rounded-full bg-emerald-500';
+    document.getElementById('connectionStatusText').textContent = 'Live Sheet Connected';
+    document.getElementById('lastSyncedText').textContent = `Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${parsed.length} rows`;
+    renderAll();
+    showToast(`Synced ${parsed.length} rows from Google Sheets!`);
+  } catch (err) {
+    syncIcon.classList.remove('animate-spin');
+    showToast('Could not fetch data. Check your Web App URL and permissions.');
+    console.error('Fetch error:', err);
+  }
+}
+
+    // Event Listeners for Filters & Setup
+    document.getElementById('salesSearch').addEventListener('input', () => renderTables(getFilteredData()));
+    document.getElementById('salesCategoryFilter').addEventListener('change', () => renderTables(getFilteredData()));
+    document.getElementById('expensesSearch').addEventListener('input', () => renderTables(getFilteredData()));
+    document.getElementById('ordersStatusFilter').addEventListener('change', () => renderTables(getFilteredData()));
+
+    document.getElementById('syncDataBtn').addEventListener('click', () => {
+      if (state.csvUrl) fetchSheetData(state.csvUrl);
+      else showToast('Using Demo Data. Connect a sheet in Setup to sync live.');
+    });
+
+    document.getElementById('saveAndSyncBtn').addEventListener('click', () => {
+      const url = document.getElementById('csvUrlInput').value.trim();
+      if (!url) {
+        showToast('Please paste your Google Sheet CSV link.');
+        return;
+      }
+      state.csvUrl = url;
+      localStorage.setItem('exec_dashboard_csv_url', url);
+      fetchSheetData(url);
+    });
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      localStorage.removeItem('exec_dashboard_csv_url');
+      state.csvUrl = '';
+      document.getElementById('csvUrlInput').value = '';
+      state.data = [...DEMO_DATA];
+      document.getElementById('connectionDot').className = 'w-2 h-2 rounded-full bg-amber-500';
+      document.getElementById('connectionStatusText').textContent = 'Demo Data Active';
+      document.getElementById('lastSyncedText').textContent = 'Not connected to sheet yet';
+      renderAll();
+      showToast('Dashboard reset to demo data.');
+    });
+
+    document.getElementById('downloadTemplateBtn').addEventListener('click', () => {
+      const headers = ['Date', 'Business', 'Entry Type', 'Category', 'Item / Description', 'Amount (GHS)', 'Quantity', 'Order Status'];
+      const sampleRows = [
+        ['2026-12-20', 'Medal Box Studios', 'Sale', 'Graduation Frames', 'UCC Graduation Medal Frame', '1450', '2', 'Completed'],
+        ['2026-12-21', 'AMAN KWAH', 'Sale', 'Shirts', 'Sankofa Panel Shirt', '950', '2', 'Pending'],
+        ['2026-12-22', 'AMAN KWAH', 'Expense', 'Fabric Sourcing', 'Kantamanto Denim Batch', '850', '1', 'N/A'],
+        ['2026-12-22', 'Medal Box Studios', 'Inventory', 'Award Boxes', 'Velvet Award Box Shells', '150', '8', 'N/A'],
+      ];
+      const csv = [headers, ...sampleRows].map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'MedalBox_AMANKWAH_Template.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Sample CSV template downloaded!');
+    });
+
+    // Boot
+window.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+
+  // Instantly show last synced numbers if available
+  const cached = localStorage.getItem('dashboardCachedData');
+  if (cached) {
+    try {
+      state.data = JSON.parse(cached);
+      renderAll();
+    } catch (e) {}
+  }
+
+  if (state.csvUrl) {
+    document.getElementById('csvUrlInput').value = state.csvUrl;
+    document.getElementById('connectionStatusText').textContent = 'Syncing live data...';
+    fetchSheetData(state.csvUrl);
+  } else if (!cached) {
+    renderAll();
+  }
+});
+
+  </script>
+</body>
+</html>
